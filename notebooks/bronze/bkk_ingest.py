@@ -74,14 +74,14 @@ def land_gtfs_rt(feed):
             "feed_timestamp": msg.header.timestamp,
             "fetched_at": fetched_at.isoformat(),
             "entity_id": e.id,
-            "entity": json.dumps(MessageToDict(e)),
-        })
+            "entity": json.dumps(MessageToDict(e), ensure_ascii=False),  # ékezetek UTF-8-ként, nem \uXXXX escape-ként
+        }, ensure_ascii=False)
         for e in msg.entity
     ]
     out_dir = f"{RT_DIR}/{feed}"
     os.makedirs(out_dir, exist_ok=True)
     path = f"{out_dir}/{fetched_at:%Y%m%dT%H%M%S}_{uuid.uuid4().hex[:8]}.json"
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print(f"{feed}: {len(lines):,} entitás -> {path}")
 
@@ -92,6 +92,7 @@ def stream_gtfs_rt(feed, table_name):
     query = (
         spark.readStream.format("cloudFiles")
         .option("cloudFiles.format", "json")
+        .option("encoding", "UTF-8")
         .schema(RT_SCHEMA)
         .load(f"{RT_DIR}/{feed}")
         .withColumn("feed_timestamp", F.timestamp_seconds("feed_timestamp"))
