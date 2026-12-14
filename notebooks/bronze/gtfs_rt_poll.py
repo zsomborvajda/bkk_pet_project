@@ -26,12 +26,16 @@ import requests
 from google.transit import gtfs_realtime_pb2
 
 dbutils.widgets.text("run_minutes", "10")
-dbutils.widgets.text("poll_seconds", "15")          # VehiclePositions and TripUpdates
-dbutils.widgets.text("alerts_poll_seconds", "60")   # alerts change rarely
+dbutils.widgets.text("poll_seconds", "15")                # VehiclePositions (~250 KB per snapshot)
+dbutils.widgets.text("trip_updates_poll_seconds", "60")   # TripUpdates (~6 MB per snapshot)
+dbutils.widgets.text("alerts_poll_seconds", "60")         # Alerts (~70 KB, changes rarely)
 RUN_MINUTES = float(dbutils.widgets.get("run_minutes"))
-POLL = max(MIN_POLL_SECONDS, int(dbutils.widgets.get("poll_seconds")))
-ALERTS_POLL = max(MIN_POLL_SECONDS, int(dbutils.widgets.get("alerts_poll_seconds")))
-INTERVALS = {feed: (ALERTS_POLL if feed == "alerts" else POLL) for feed in RT_FEEDS}
+INTERVALS = {
+    feed: max(MIN_POLL_SECONDS, int(dbutils.widgets.get(widget)))
+    for feed, widget in [("vehicle_positions", "poll_seconds"),
+                         ("trip_updates", "trip_updates_poll_seconds"),
+                         ("alerts", "alerts_poll_seconds")]
+}
 
 API_KEY = bkk_api_key()
 session = requests.Session()
