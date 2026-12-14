@@ -64,6 +64,8 @@ for user_email in users_to_grant:
         spark.sql(f"GRANT CREATE TABLE ON SCHEMA `{catalog}`.`{schema}` TO `{user_email}`")
         spark.sql(f"GRANT SELECT ON SCHEMA `{catalog}`.`{schema}` TO `{user_email}`")
         spark.sql(f"GRANT MODIFY ON SCHEMA `{catalog}`.`{schema}` TO `{user_email}`")
+        # landing volume for raw files (bronze ingest)
+        spark.sql(f"GRANT CREATE VOLUME, READ VOLUME, WRITE VOLUME ON SCHEMA `{catalog}`.`{schema}` TO `{user_email}`")
         print(f"  ✅ Séma jogosultság megadva: {user_email} -> {catalog}.{schema}")
 
 print(f"\n🎯 Jogosultságok sikeresen beállítva a(z) '{env}' környezethez.")
