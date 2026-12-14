@@ -133,7 +133,7 @@ spark.dataSource.register(GtfsRtDataSource)
 from pyspark.sql import functions as F
 
 
-def ingest_gtfs_rt(feed: str, table_name: str):
+def ingest_gtfs_rt(feed: str, table_name: str, timeout_s: int = 300):
     df = (
         spark.readStream.format("bkk_gtfs_rt")
         .option("feed", feed)
@@ -150,7 +150,10 @@ def ingest_gtfs_rt(feed: str, table_name: str):
         .trigger(availableNow=True)
         .toTable(tbl(table_name))
     )
-    query.awaitTermination()
+    finished = query.awaitTermination(timeout_s)
+    if not finished:
+        print(f"{tbl(table_name)}: {timeout_s}s után sem állt le, leállítom. Status: {query.status}")
+        query.stop()
     print(f"{tbl(table_name)}: {query.lastProgress['numInputRows'] if query.lastProgress else 0} sor")
 
 # COMMAND ----------
