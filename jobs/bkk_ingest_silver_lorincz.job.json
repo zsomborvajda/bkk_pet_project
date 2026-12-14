@@ -1,6 +1,6 @@
 {
   "name": "bkk_ingest_silver_lorincz",
-  "description": "BKK OpenData bronze ingest (statikus GTFS + GTFS-RT), utána a silver járműkövetés táblák (vehicle_position_current, vehicle_trip_stops). Forrás: GitHub lorinczt branch.",
+  "description": "BKK OpenData bronze ingest (statikus GTFS + GTFS-RT), bronze DQ ellenőrzés (FAIL esetén megáll), utána a silver járműkövetés táblák (vehicle_position_current, vehicle_trip_stops). Forrás: GitHub lorinczt branch.",
   "max_concurrent_runs": 1,
   "timeout_seconds": 3600,
   "git_source": {
@@ -9,7 +9,10 @@
     "git_branch": "lorinczt"
   },
   "parameters": [
-    {"name": "env", "default": "lorincz"}
+    {
+      "name": "env",
+      "default": "lorincz"
+    }
   ],
   "tasks": [
     {
@@ -29,9 +32,33 @@
       "timeout_seconds": 2400
     },
     {
+      "task_key": "bronze_dq_checks",
+      "description": "Bronze adatminőség-ellenőrzés; error szintű hiba (FAIL) esetén leáll, így a silver nem fut le rossz adattal. Eredmény: bronze.dq_check_results",
+      "depends_on": [
+        {
+          "task_key": "bronze_ingest"
+        }
+      ],
+      "run_if": "ALL_SUCCESS",
+      "notebook_task": {
+        "notebook_path": "notebooks/bronze/bkk_bronze_dq_checks",
+        "source": "GIT",
+        "base_parameters": {
+          "persist_results": "true",
+          "fail_on_error": "true",
+          "run_profiling": "false"
+        }
+      },
+      "timeout_seconds": 1200
+    },
+    {
       "task_key": "silver_vehicle_tracking",
       "description": "Silver: járművek aktuális pozíciója és aktuális menetük megállólistája",
-      "depends_on": [{"task_key": "bronze_ingest"}],
+      "depends_on": [
+        {
+          "task_key": "bronze_dq_checks"
+        }
+      ],
       "run_if": "ALL_SUCCESS",
       "notebook_task": {
         "notebook_path": "notebooks/silver/bkk_silver_vehicle_tracking",
