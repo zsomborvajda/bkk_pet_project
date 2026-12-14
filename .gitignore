@@ -1,0 +1,13 @@
+# Personal Claude Code / MCP setup (workspace URL + own CLI profile)
+.mcp.json
+scripts/databricks-mcp-headers.ps1
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+
+# Databricks
+.databricks/
