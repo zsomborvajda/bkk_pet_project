@@ -26,9 +26,6 @@ from pyspark.sql.types import (BooleanType, DateType, LongType, StringType,
 dbutils.widgets.dropdown("mode", "availableNow", ["availableNow", "continuous"])
 MODE = dbutils.widgets.get("mode")
 
-# Snapshots are several MB each: keep the Arrow batches small so executors don't run out of memory.
-spark.conf.set("spark.sql.execution.arrow.maxRecordsPerBatch", "16")
-
 # COMMAND ----------
 
 # DBTITLE 1,Decoder (standard GTFS-realtime + BKK realcity extension)
@@ -114,9 +111,11 @@ def decode_snapshots(batches):
     register_realcity()
     budapest = ZoneInfo("Europe/Budapest")
 
+    # One output batch per snapshot: a TripUpdates snapshot is ~6 MB of protobuf and much more as JSON,
+    # so rows are never collected for more than one file at a time.
     for pdf in batches:
-        rows = []
         for path, content in zip(pdf["path"], pdf["content"]):
+            rows = []
             feed = rt.FeedMessage()
             feed.ParseFromString(bytes(content))
             ts = feed.header.timestamp
@@ -129,7 +128,7 @@ def decode_snapshots(batches):
                                ensure_ascii=False, separators=(",", ":")),
                     path,
                 ))
-        yield pd.DataFrame(rows, columns=DECODED_SCHEMA.fieldNames())
+            yield pd.DataFrame(rows, columns=DECODED_SCHEMA.fieldNames())
 
 # COMMAND ----------
 
